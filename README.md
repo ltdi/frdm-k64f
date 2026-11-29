@@ -38,8 +38,9 @@ Las fuentes externas están en [`FUENTES.md`](FUENTES.md).
 | [proyectos_rtos](documentacion/proyectos_rtos.md) | proyectos con RTOS en tres niveles |
 | [odometria_y_fusion](documentacion/odometria_y_fusion.md) | odometría y fusión sensorial |
 | [ranking_proyectos](documentacion/ranking_proyectos.md) | seis proyectos, ranking y aplicaciones |
+| [software_laboratorio](documentacion/software_laboratorio.md) | requisitos de las PC: perfiles, bare-metal y prueba de aceptación |
 
-Los tres últimos son copias en Markdown, tomadas el 28/11/2026, de documentos que se editan en línea: los cambios posteriores no se sincronizan.
+Los cuatro últimos son copias en Markdown, tomadas el 28/11/2026, de documentos que se editan en línea: los cambios posteriores no se sincronizan.
 
 ## Revisar otra placa
 
