@@ -1,0 +1,21 @@
+RIA | Arduino            |   69 | desde 2022:   31  
+RIA | ESP32              |   40 | desde 2022:   38  
+RIA | Raspberry Pi       |   36 | desde 2022:   20  
+RIA | STM32              |   17 | desde 2022:   14  
+       2026 Becs : botón de emergencia con comunicación satelital 20.500.12272/15464
+       2026 Banco de ensayos para determinación de parámetros de módulos solares 20.500.12272/15447
+       2025 Tablero electrónico deportivo 20.500.12272/15907
+       2025 Sistema de medición de permeabilidad: Desarrollo de electrónica básica para prueba de concepto 20.500.12272/15674
+       2025 Reingeniería de interfaz sincrónica a digital 20.500.12272/13107
+RIA | EDU-CIAA / CIAA    |    2 | desde 2022:    0  
+RIA | LPC (17xx/43xx)    |    2 | desde 2022:    1  
+RIA | Kinetis / FRDM-K   |    0 | desde 2022:    0  
+RIA | FreeRTOS           |    5 | desde 2022:    4  
+RDU | Arduino            |    8 | desde 2022:    1  
+RDU | ESP32              |    0 | desde 2022:    0  
+RDU | Raspberry Pi       |    2 | desde 2022:    1  
+RDU | STM32              |    0 | desde 2022:    0  
+RDU | EDU-CIAA / CIAA    |    1 | desde 2022:    1  
+RDU | LPC (17xx/43xx)    |    0 | desde 2022:    0  
+RDU | Kinetis / FRDM-K   |    0 | desde 2022:    0  
+RDU | FreeRTOS           |    0 | desde 2022:    0  

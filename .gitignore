@@ -1,0 +1,10 @@
+# Material de terceros (ver datasheets/README.md y FUENTES.md); se conservan los indices y las sumas
+/datasheets/*.pdf
+/respaldos/*.bin
+# Generado y locales
+__pycache__/
+*.pyc
+.~lock.*#
+
+# Informacion que se conserva solo en este equipo
+/PRIVADO.md
