@@ -23,7 +23,7 @@ Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y n
 
 | Carpeta | Contenido |
 |---|---|
-| `datasheets/` | PDF de NXP/Freescale (datasheet, manual de referencia, errata, notas de aplicación) |
+| `datasheets/` | [índice con enlaces a los PDF de NXP/Freescale](datasheets/README.md) (datasheet, manual de referencia, errata, notas de aplicación); los PDF no se versionan |
 | `documentacion/` | inventario de placas, registro de pruebas, propuestas para docencia, [aplicaciones y demanda](documentacion/aplicaciones_y_demanda.md) y capturas |
 | `scripts/` | `k64f_swd_ro.py` (diagnóstico y copia por SWD), `serie.py` (menú serie), `botones_swd.py` (prueba de SW2 y SW3) y `conteo_repositorios.py` |
 | `respaldos/` | copias de la flash, con `SHA256SUMS` |
