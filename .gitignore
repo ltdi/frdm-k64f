@@ -2,6 +2,7 @@
 /datasheets/*.pdf
 /respaldos/*.bin
 # Generado y locales
+/firmware/*/build/
 __pycache__/
 *.pyc
 .~lock.*#

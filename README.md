@@ -1,6 +1,6 @@
 # frdm-k64f: relevamiento de las placas NXP/Freescale FRDM-K64F (LTDI – UTN)
 
-Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y nunca usadas. Objetivo: revisar su estado y buscarles uso en docencia. Estado al **28/11/2026**: revisada **una** placa; las otras tres están en la universidad, sin verificar.
+Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y nunca usadas. Objetivo: revisar su estado y buscarles uso en docencia. Estado al **30/11/2026**: revisada **una** placa; las otras tres están en la universidad, sin verificar.
 
 ## Resultado de la placa 1
 
@@ -10,7 +10,7 @@ Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y n
 | MCU por SWD | responde; DP IDCODE `0x2ba01477`, CPUID `0x410fc241`, SIM_SDID `0x62001348` |
 | Protección de la flash | **no protegida** (MDM-AP `0x3a`, FSEC `0xFE`) |
 | Programa cargado | demo de fábrica de Freescale (`ftf_oobe`, 19/11/2014); ocupa los primeros 80 KiB |
-| Copia de la flash | 1 MiB en `respaldos/`; dos lecturas idénticas. **Restauración sin probar** |
+| Copia de la flash | 1 MiB en `respaldos/`; dos lecturas idénticas. **Restauración probada dos veces** ([procedimiento](respaldos/RESTAURAR.md)) |
 | Menú serie (OpenSDA) | funciona a **230400 baudios**, UART0 según el desensamblado |
 | LED RGB | rojo, verde y azul observados |
 | Acelerómetro | responde en el nivel de burbuja (LED apagado en reposo; rojo hacia un lado y verde hacia los otros tres). Que la intensidad aumente con el ángulo: parece, sin comprobar |
@@ -18,6 +18,7 @@ Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y n
 | USB del K64F | el PC lo reconoce (`15a2:0800`); en la opción 3 devolvió idénticos 13 de 13 mensajes |
 | Botones | responden en el pin: SW2 en `PTC6` y SW3 en `PTA4`, leídos por SWD. La respuesta de la demo a los botones no quedó verificada |
 | Ethernet, microSD | sin probar |
+| Firmware propio (29/11) | [`imu_crudo`](firmware/imu_crudo/README.md) grabado y probado: acelerómetro y magnetómetro crudos por UART; después se restauró el de fábrica. El 30/11 se volvió a grabar para el panel en vivo y se restauró otra vez |
 
 ## Carpetas
 
@@ -25,7 +26,9 @@ Cuatro FRDM-K64F Rev D (700-28163, esquemático SCH-28163 Rev E3), recibidas y n
 |---|---|
 | `datasheets/` | [índice con enlaces a los PDF de NXP/Freescale](datasheets/README.md) (datasheet, manual de referencia, errata, notas de aplicación); los PDF no se versionan |
 | `documentacion/` | inventario de placas, registro de pruebas, propuestas para docencia, [aplicaciones y demanda](documentacion/aplicaciones_y_demanda.md) y capturas |
-| `scripts/` | `k64f_swd_ro.py` (diagnóstico y copia por SWD), `serie.py` (menú serie), `botones_swd.py` (prueba de SW2 y SW3) y `conteo_repositorios.py` |
+| `firmware/` | `imu_crudo`: firmware bare-metal de datos crudos |
+| `panel/` | [panel local en vivo](panel/README.md) para esos datos (también repite capturas sin placa) |
+| `scripts/` | `recibir_imu.py` (recibe esos datos), `kalman_imu.py` (ensayo del filtro en la PC; usa NumPy), `k64f_swd_ro.py` (diagnóstico y copia por SWD), `serie.py` (menú serie), `botones_swd.py` (prueba de SW2 y SW3) y `conteo_repositorios.py` |
 | `respaldos/` | copias de la flash, con `SHA256SUMS` |
 
 Las fuentes externas están en [`FUENTES.md`](FUENTES.md).
@@ -39,6 +42,7 @@ Las fuentes externas están en [`FUENTES.md`](FUENTES.md).
 | [odometria_y_fusion](documentacion/odometria_y_fusion.md) | odometría y fusión sensorial |
 | [ranking_proyectos](documentacion/ranking_proyectos.md) | seis proyectos, ranking y aplicaciones |
 | [software_laboratorio](documentacion/software_laboratorio.md) | requisitos de las PC: perfiles, bare-metal y prueba de aceptación |
+| [practica_kalman](documentacion/practica_kalman.md) | práctica: ruido y retraso de un filtro de Kalman con datos de la placa |
 
 Los cuatro últimos son copias en Markdown, tomadas el 28/11/2026, de documentos que se editan en línea: los cambios posteriores no se sincronizan.
 

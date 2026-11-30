@@ -11,7 +11,9 @@ Modelo informado: FRDM-K64F Rev D, 700-28163, SCH-28163 Rev E3. Según el LTDI, 
 
 ## Placa 1: lista de control al 28/11/2026
 
-Hecho: serial y versión, protección, copia de la flash, menú serie, nivel de burbuja, LED azul, SW2 y SW3 (nivel en el pin) y eco por el USB del K64F. Pendiente: Ethernet y microSD.
+Hecho: serial y versión, protección, copia de la flash, menú serie, nivel de burbuja, LED azul, SW2 y SW3 (nivel en el pin) y eco por el USB del K64F.
+
+Agregado el 30/11: grabación de [`imu_crudo`](../firmware/imu_crudo/README.md) y restauración verificada; terminó con el programa de fábrica. Pendiente: Ethernet y microSD.
 
 ## Lista de control por placa
 

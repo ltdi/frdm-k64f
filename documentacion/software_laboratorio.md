@@ -1,6 +1,6 @@
 # Software mínimo para las PC del laboratorio
 
-28/11/2026
+28/11/2026. Actualizado en el repositorio el 30/11/2026 con las pruebas de grabación; la versión en línea no se actualizó.
 
 **Recomendación: usar Ubuntu y probar primero una PC piloto; usar Windows 10 solo si tiene actualizaciones de seguridad vigentes.** Para empezar alcanza con el SDK de NXP en VS Code, LinkServer y una terminal serie. Esta cadena todavía **no se probó** con nuestras placas.
 
@@ -46,7 +46,7 @@ La inclusión de FreeRTOS y lwIP en el SDK es conocimiento general: confirmarlo 
 
 ### Opción bare-metal
 
-**Sí, es posible**, en Ubuntu y en Windows 10: C y ensamblador con acceso directo a registros, sin SDK de periféricos ni RTOS. Es una alternativa liviana al perfil 1 para aprender registros, interrupciones y arranque, por ejemplo en Informática II. **No la probamos en nuestras placas.**
+**Sí, es posible**, en Ubuntu y en Windows 10: C y ensamblador con acceso directo a registros, sin SDK de periféricos ni RTOS. Es una alternativa liviana al perfil 1 para aprender registros, interrupciones y arranque, por ejemplo en Informática II. **Probada en la placa 1** (30/11/2026) con [`imu_crudo`](../firmware/imu_crudo/README.md), compilado en Linux y grabado por la unidad `MBED`. No se probó en Windows 10 ni con depuración paso a paso.
 
 | Componente | Qué se usa |
 | --- | --- |
@@ -60,7 +60,7 @@ La inclusión de FreeRTOS y lwIP en el SDK es conocimiento general: confirmarlo 
 
 Las cabeceras, el arranque y el *linker script* pueden tomarse de los archivos del dispositivo del SDK, revisando su licencia, sin usar sus controladores.
 
-**Grabación por la unidad `MBED`:** como opción sin depuración se puede copiar el `.bin` a la unidad USB. No requiere programa grabador, pero hay que probarlo con la interfaz 0201 y revisar antes el binario.
+**Grabación por la unidad `MBED`:** como opción sin depuración se puede copiar el `.bin` a la unidad USB. No requiere programa grabador y funcionó con la interfaz 0201 en la placa 1 (desde Linux). Revisar antes el binario.
 
 #### Tres cosas que el código de arranque debe resolver
 
@@ -89,7 +89,7 @@ Para la plantilla sin protección de flash se espera `ff ff ff ff ff ff ff ff ff
 - [ ] Una interrupción de temporizador funciona
 - [ ] El depurador detiene el programa y lee un registro
 
-Conviene que el laboratorio prepare **una sola plantilla probada** y que cada grupo parta de ella. En nuestra PC ya están `make` y el compilador Arm 10-2020-q4, pero todavía no compilamos esa plantilla.
+Conviene que el laboratorio prepare **una sola plantilla probada** y que cada grupo parta de ella. Como base está `imu_crudo`, compilado con el compilador Arm 10-2020-q4; no es una plantilla de curso y no cubre toda esta lista de aceptación (por ejemplo, no usa interrupciones ni se depuró).
 
 ## Instalación en cada sistema
 
@@ -117,7 +117,7 @@ Si se usa, la cuenta también debe tener acceso por la sesión o el grupo `plugd
 
 ## Precauciones con las placas
 
-- Respaldar la flash antes del primer cambio. La restauración todavía no se probó.
+- Respaldar la flash antes del primer cambio. En la placa 1 la [restauración](../respaldos/RESTAURAR.md) por la unidad `MBED` se verificó dos veces; hay que **reconectar el USB antes de verificar**.
 - Revisar los bytes `0x400` a `0x40F` de cada binario: una configuración errónea puede proteger el chip.
 - Con pyOCD usar `-O auto_unlock=false`, para evitar el borrado automático de un chip protegido.
 - No actualizar el OpenSDA como parte de la instalación sin el procedimiento y la imagen oficiales.
@@ -142,10 +142,10 @@ Primero en la PC piloto, con la placa 1; después en cada puesto.
 
 ## Estado y pendientes
 
-En la PC de las pruebas (Ubuntu 22.04.5, 8 hilos, 15 GiB de RAM visibles) usamos Python 3.10.12, pyOCD 0.46.1 (instalado, sin acceso a la sonda) y el compilador Arm 10-2020-q4 solo para desensamblar. **No se instalaron ni probaron MCUXpresso, LinkServer ni Zephyr, y no se probó Windows 10.**
+En la PC de las pruebas (Ubuntu 22.04.5, 8 hilos, 15 GiB de RAM visibles) usamos Python 3.10.12, pyOCD 0.46.1 (instalado, sin acceso a la sonda) y el compilador Arm 10-2020-q4 para desensamblar y compilar `imu_crudo`. **No se instalaron ni probaron MCUXpresso, LinkServer ni Zephyr, y no se probó Windows 10.**
 
 1. Elegir el sistema piloto y confirmar licencias de Windows, si se usa.
-2. Probar LinkServer con la interfaz 0201 y la restauración.
+2. Probar LinkServer con la interfaz 0201, incluida la grabación y la depuración.
 3. Fijar las versiones y medir el espacio y la memoria que se usan.
 
 ## Fuentes

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel IMU FRDM-K64F</title>
+<style>
+:root{color-scheme:light;--plano:#f4f4f2;--sup:#fcfcfb;--t1:#0b0b0b;--t2:#52514e;--grilla:#e4e3df;--borde:#dddcd7;
+  --crudo:#2a78d6;--kalman:#eb6834}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plano:#111110;--sup:#1a1a19;--t1:#f0efec;--t2:#c3c2b7;
+  --grilla:#2e2e2b;--borde:#34342f;--crudo:#3987e5;--kalman:#d95926}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--plano);color:var(--t1);font:14px/1.4 system-ui,sans-serif}
+h1{font-size:18px;margin:0}
+.fila{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header{justify-content:space-between;margin-bottom:12px}
+#origen{font-weight:700;border:2px solid var(--t1);border-radius:6px;padding:3px 10px}
+#aviso{margin:0 0 12px;padding:8px 12px;border:1px solid var(--borde);border-left:4px solid #d03b3b;background:var(--sup)}
+.caja{background:var(--sup);border:1px solid var(--borde);border-radius:8px}
+.controles{padding:8px 12px;margin-bottom:12px}
+button,select{font:inherit;color:var(--t1);background:var(--sup);border:1px solid var(--borde);border-radius:6px;padding:4px 10px}
+.fichas{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.ficha{padding:8px 12px}.ficha span{display:block;color:var(--t2);font-size:12px}.ficha b{font-size:20px}
+.leyenda i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.grafico{padding:8px 10px 4px;position:relative}
+.grafico h2{font-size:13px;margin:0}
+.grafico p{margin:0;color:var(--t2);font-size:12px;font-variant-numeric:tabular-nums;min-height:17px}
+canvas{display:block;width:100%;height:170px;touch-action:none}
+table{border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
+td,th{border:1px solid var(--borde);padding:3px 10px;text-align:right}
+.nota{color:var(--t2);font-size:12px;max-width:80ch}
+</style>
+</head>
+<body>
+<header class="fila">
+  <h1>FRDM-K64F: acelerómetro y magnetómetro</h1>
+  <div id="origen">Conectando…</div>
+</header>
+<div id="aviso" role="status" hidden></div>
+
+<div class="caja controles fila">
+  <button id="pausa" type="button">Pausar</button>
+  <label>Ventana <select id="ventana"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option></select></label>
+  <label>Q/R <input id="qr" type="range" min="-5" max="0" step="0.5" value="-3"> <output id="qrv"></output></label>
+  <label><input id="puerta" type="checkbox"> Detector de cambios</label>
+  <button id="medir" type="button">Medir R (3 s, placa quieta)</button>
+  <span id="estadoR" class="nota"></span>
+  <span class="leyenda"><i style="background:var(--crudo)"></i>Sin filtrar</span>
+  <span class="leyenda"><i style="background:var(--kalman)"></i>Kalman</span>
+</div>
+
+<div class="fichas" id="fichas"></div>
+<div class="graficos" id="graficos"></div>
+
+<details><summary>Tabla: último valor</summary><table><thead><tr><th>Señal</th><th>Sin filtrar</th><th>Kalman</th><th>√R</th></tr></thead><tbody id="tabla"></tbody></table></details>
+<p class="nota">Sensores sin calibrar: reducir el ruido no corrige un error fijo. No hay fusión sensorial ni cálculo de rumbo; cada señal se filtra por separado en el navegador. Las escalas verticales se ajustan solas.</p>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const G = Math.PI / 180;
+const SENALES = [
+  {n:'Roll',  u:'°',  dec:3, min:0.5, f:s => Math.atan2(s[2], s[3]) / G},
+  {n:'Pitch', u:'°',  dec:3, min:0.5, f:s => Math.atan2(-s[1], Math.hypot(s[2], s[3])) / G},
+  {n:'Magnetómetro X', u:'µT', dec:2, min:5, f:s => s[4]},
+  {n:'Magnetómetro Y', u:'µT', dec:2, min:5, f:s => s[5]},
+  {n:'Magnetómetro Z', u:'µT', dec:2, min:5, f:s => s[6]},
+];
+const N_R = 300, MAX = 3000;
+let buf = [];              // {t, tramo, z:[], y:[]}
+let R = null, juntar = [], kf = null, pausado = false, congelado = null, tramo = null;
+let cursor = null;         // segundos antes del final, compartido por los gráficos
+let ultimoDato = 0, estado = {}, sucio = true;
+
+const qRel = () => Math.pow(10, +$('qr').value);
+const num = (v, d) => v.toLocaleString('es-AR', {minimumFractionDigits:d, maximumFractionDigits:d});
+
+/* Kalman de un estado, igual que scripts/kalman_imu.py */
+function filtrar(m) {
+  if (!R) { m.y = null; return; }
+  if (!kf || kf.tramo !== m.tramo) kf = {tramo:m.tramo, e:m.z.map((z, i) => ({x:z, p:R[i], fuera:0}))};
+  m.y = m.z.map((z, i) => {
+    const k = kf.e[i], r = R[i];
+    k.p += qRel() * r;
+    const e = z - k.x;
+    if ($('puerta').checked) {
+      const signo = Math.abs(e) / Math.sqrt(k.p + r) > 4 ? Math.sign(e) : 0;
+      k.fuera = signo && signo * k.fuera >= 0 ? k.fuera + signo : signo;
+      if (Math.abs(k.fuera) >= 2) { k.p += e * e; k.fuera = 0; }
+    }
+    const g = k.p / (k.p + r);
+    k.x += g * e; k.p *= 1 - g;
+    return k.x;
+  });
+}
+function refiltrar() { kf = null; buf.forEach(filtrar); if (pausado) congelado = buf.slice(); sucio = true; }
+
+function medirR() { juntar = []; R = null; refiltrar(); }
+function agregar(s) {
+  const m = {t:s[0], tramo:s[7], z:SENALES.map(x => x.f(s)),
+             a:Math.hypot(s[1], s[2], s[3]), b:Math.hypot(s[4], s[5], s[6])};
+  if (tramo !== null && m.tramo !== tramo) { buf = []; kf = null; if (!R) juntar = []; }
+  tramo = m.tramo;
+  buf.push(m); if (buf.length > MAX) buf.shift();
+  if (!R) {
+    juntar.push(m.z);
+    if (juntar.length >= N_R) {
+      R = SENALES.map((_, i) => {
+        const med = juntar.reduce((a, z) => a + z[i], 0) / juntar.length;
+        return Math.max(juntar.reduce((a, z) => a + (z[i] - med) ** 2, 0) / juntar.length, 1e-8);
+      });
+      refiltrar();
+    }
+  } else filtrar(m);
+}
+
+const FICHAS = [['hz','Muestras por segundo'],['a','|Aceleración| (g)'],['b','|Campo magnético| (µT)'],
+  ['saltos','Saltos de secuencia'],['perdidas','Sobrescrituras en sensor'],['descartadas','Líneas descartadas']];
+for (const [id, texto] of FICHAS) {
+  const d = document.createElement('div'); d.className = 'caja ficha';
+  const s = document.createElement('span'); s.textContent = texto;
+  const b = document.createElement('b'); b.id = 'f-' + id; b.textContent = '—';
+  d.append(s, b); $('fichas').append(d);
+}
+const vistas = SENALES.map(s => {
+  const d = document.createElement('div'); d.className = 'caja grafico';
+  const h = document.createElement('h2'); h.textContent = `${s.n} (${s.u})`;
+  const p = document.createElement('p');
+  const c = document.createElement('canvas');
+  c.tabIndex = 0; c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', `${s.n}: sin filtrar y Kalman. Flechas para recorrer.`);
+  d.append(h, p, c); $('graficos').append(d);
+  c.addEventListener('pointermove', ev => {
+    const r = c.getBoundingClientRect();
+    cursor = +$('ventana').value * Math.min(1, Math.max(0, 1 - (ev.clientX - r.left - 52) / (r.width - 60))); sucio = true;
+  });
+  c.addEventListener('pointerleave', () => { cursor = null; sucio = true; });
+  c.addEventListener('blur', () => { cursor = null; sucio = true; });
+  c.addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    cursor = Math.min(+$('ventana').value, Math.max(0, (cursor ?? 0) + (ev.key === 'ArrowLeft' ? 0.1 : -0.1)));
+    sucio = true; ev.preventDefault();
+  });
+  return {c, p};
+});
+
+function paso(rango) {
+  const bruto = rango / 4, e = Math.pow(10, Math.floor(Math.log10(bruto)));
+  return [1, 2, 5, 10].map(k => k * e).find(v => v >= bruto);
+}
+function dibujar() {
+  const todo = pausado ? congelado : buf;
+  const ancho = +$('ventana').value, css = getComputedStyle(document.documentElement);
+  const color = v => css.getPropertyValue(v).trim();
+  const fin = todo.length ? todo[todo.length - 1].t : 0;
+  const vis = todo.filter(m => m.t >= fin - ancho);
+  let sel = null;
+  if (cursor !== null && vis.length)
+    sel = vis.reduce((a, m) => Math.abs(m.t - (fin - cursor)) < Math.abs(a.t - (fin - cursor)) ? m : a);
+  vistas.forEach(({c, p}, i) => {
+    const esc = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * esc; c.height = h * esc;
+    const x = c.getContext('2d'); x.scale(esc, esc);
+    const s = SENALES[i], m = sel || vis[vis.length - 1];
+    p.textContent = !m ? 'Sin datos' :
+      `${sel ? 'hace ' + num(fin - m.t, 2) + ' s' : 'ahora'} · sin filtrar ${num(m.z[i], s.dec)} · Kalman ${m.y ? num(m.y[i], s.dec) : '—'}`;
+    if (!vis.length) return;
+    let lo = Infinity, hi = -Infinity;
+    for (const q of vis) {
+      lo = Math.min(lo, q.z[i], q.y ? q.y[i] : q.z[i]); hi = Math.max(hi, q.z[i], q.y ? q.y[i] : q.z[i]);
+    }
+    const medio = (lo + hi) / 2, alto = Math.max((hi - lo) * 1.15, s.min);
+    lo = medio - alto / 2; hi = medio + alto / 2;
+    const X = t => 52 + (w - 60) * (1 - (fin - t) / ancho), Y = v => 6 + (h - 26) * (hi - v) / (hi - lo);
+    x.font = '11px system-ui'; x.fillStyle = color('--t2'); x.strokeStyle = color('--grilla'); x.lineWidth = 1;
+    const dp = paso(hi - lo), dd = Math.max(0, -Math.floor(Math.log10(dp)));
+    for (let v = Math.ceil(lo / dp) * dp; v <= hi; v += dp) {
+      x.beginPath(); x.moveTo(52, Y(v)); x.lineTo(w - 8, Y(v)); x.stroke();
+      x.textAlign = 'right'; x.fillText(num(v, dd), 46, Y(v) + 4);
+    }
+    x.textAlign = 'left'; x.fillText(`−${ancho} s`, 52, h - 5);
+    x.textAlign = 'right'; x.fillText('0', w - 8, h - 5);
+    for (const [campo, tono, grosor] of [['z','--crudo',1.25], ['y','--kalman',2]]) {
+      x.strokeStyle = color(tono); x.lineWidth = grosor; x.lineJoin = 'round'; x.beginPath();
+      let abierto = false;
+      for (const q of vis) {
+        if (!q[campo]) { abierto = false; continue; }
+        const px = X(q.t), py = Y(q[campo][i]);
+        abierto ? x.lineTo(px, py) : x.moveTo(px, py); abierto = true;
+      }
+      x.stroke();
+    }
+    if (sel) { x.strokeStyle = color('--t2'); x.lineWidth = 1; x.beginPath(); x.moveTo(X(sel.t), 6); x.lineTo(X(sel.t), h - 20); x.stroke(); }
+  });
+
+  const u = todo[todo.length - 1];
+  const seg = todo.filter(m => m.t >= fin - 2);
+  const hz = seg.length > 10 ? (seg.length - 1) / (fin - seg[0].t) : null;
+  $('f-hz').textContent = hz ? num(hz, 1) : '—';
+  $('f-a').textContent = u ? num(u.a, 3) : '—';
+  $('f-b').textContent = u ? num(u.b, 1) : '—';
+  for (const k of ['saltos','perdidas','descartadas']) $('f-' + k).textContent = estado[k] ?? '—';
+  $('estadoR').textContent = R ? `R medida. √R roll ${num(Math.sqrt(R[0]), 3)}°` : `Midiendo R: ${juntar.length}/${N_R}`;
+  $('tabla').replaceChildren(...SENALES.map((s, i) => {
+    const tr = document.createElement('tr');
+    for (const v of [`${s.n} (${s.u})`, u ? num(u.z[i], s.dec) : '—', u && u.y ? num(u.y[i], s.dec) : '—', R ? num(Math.sqrt(R[i]), 4) : '—']) {
+      const td = document.createElement('td'); td.textContent = v; tr.append(td);
+    }
+    return tr;
+  }));
+}
+
+function rotuloQR() { $('qrv').textContent = num(qRel(), Math.max(0, Math.ceil(-+$('qr').value))); }
+$('qr').addEventListener('input', () => { rotuloQR(); refiltrar(); });
+$('puerta').addEventListener('change', refiltrar);
+$('ventana').addEventListener('change', () => { cursor = null; sucio = true; });
+$('medir').addEventListener('click', medirR);
+$('pausa').addEventListener('click', () => {
+  pausado = !pausado; congelado = pausado ? buf.slice() : null;
+  $('pausa').textContent = pausado ? 'Reanudar' : 'Pausar'; sucio = true;
+});
+addEventListener('resize', () => { sucio = true; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { sucio = true; });
+
+const fuente = new EventSource('/datos');
+let conectado = false;
+fuente.onopen = () => { conectado = true; };
+fuente.onerror = () => { conectado = false; };
+fuente.onmessage = ev => {
+  estado = JSON.parse(ev.data);
+  if (estado.m.length) { ultimoDato = performance.now(); estado.m.forEach(agregar); if (!pausado) sucio = true; }
+};
+function indicar() {
+  const parado = performance.now() - ultimoDato > 1500;
+  let texto, aviso = estado.aviso || '';
+  if (!conectado) { texto = 'SIN SERVIDOR'; aviso = 'Se perdió la conexión con panel_imu.py.'; }
+  else if (estado.origen === 'repeticion') texto = 'REPETICIÓN de una captura (no es en vivo)';
+  else texto = parado ? 'SIN DATOS' : 'EN VIVO';
+  if (pausado) texto += ' · EN PAUSA';
+  $('origen').textContent = texto;
+  $('aviso').textContent = aviso; $('aviso').hidden = !aviso;
+}
+rotuloQR();
+setInterval(() => { indicar(); if (sucio) { sucio = false; dibujar(); } }, 100);
+</script>
+</body>
+</html>

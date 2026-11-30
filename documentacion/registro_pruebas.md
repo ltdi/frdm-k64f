@@ -40,9 +40,23 @@ PC con Linux 6.8. Horas locales (UTC-3).
 - `scripts/botones_swd.py` (guiado con Enter): se presionó SW3 cuando pedía SW2 y viceversa, según quien hizo la prueba. Corregido ese cruce: **SW2 baja `PTC6`** y **SW3 baja `PTA4`**. Una sola corrida con pulsaciones; antes, sin pulsar, no detectó cambios.
 - Con el USB del K64F conectado dejó de responder el ratón del PC y la terminal retenía el teclado; hubo que desconectar USB. Causa no comprobada.
 
-### Pendiente
+## 29 y 30/11/2026, placa 1: firmware `imu_crudo` y restauración
+- Antes de grabar: lectura por SWD idéntica a la copia.
+- 23:56: grabado `imu_crudo` copiando el `.bin` a la unidad `MBED`. Lectura por SWD: imagen coincidente, 84 ceros de relleno y el resto en `FF`.
+- Recepción de 30 s: 2968 muestras, 0 saltos de secuencia, 0 sobrescrituras detectadas, 1 línea descartada. Datos sin calibrar en `capturas/imu_crudo_placa1_reposo_2026-11-29.csv`.
+- 23:59: restaurada la copia completa de 1 MiB por la unidad `MBED`. Antes de reconectar: 28 bytes distintos en las líneas de 16 bytes `0x0000` y `0x0410` (contenido de `imu_crudo`) y puerto serie sin datos.
+- 30/11, tras reconectar el USB, sin volver a grabar: flash **idéntica** a la copia, flash sin protección, aparece `15a2:0800` y el menú de fábrica responde al enviar Enter. Causa probable de la diferencia anterior, no comprobada: caché de flash.
+
+## 30/11/2026, placa 1: panel en vivo
+- Antes de grabar: solo el USB del OpenSDA y flash idéntica a la copia de fábrica.
+- 00:29: grabado `imu_crudo`; imagen leída por SWD coincidente, 84 bytes de relleno en cero. En vivo sin reconectar.
+- `panel/panel_imu.py`: unos 20 s observados, 98,4 muestras por segundo, 0 saltos, 0 sobrescrituras, 1 línea descartada.
+- 00:32: restaurada la copia completa por la unidad `MBED`. Tras reconectar el USB: flash **idéntica** a la copia, sin protección, y menú de fábrica al enviar Enter. **La placa 1 quedó con el programa de fábrica.** Segunda restauración verificada.
+- La prueba en vivo se dio por terminada sin que se informaran observaciones sobre la respuesta al movimiento.
+
+## Pendiente
+- Respuesta del panel a movimientos controlados.
 - Ethernet y microSD.
 - Respuesta de la demo a SW2 y SW3.
 - Giro solo sobre la mesa, en pasos de 90°; mejor con un programa que muestre X, Y, Z del magnetómetro.
-- Restauración de la copia de la flash.
 - Esquemático Rev E3 y guía de usuario de la placa.

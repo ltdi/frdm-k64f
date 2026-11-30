@@ -1,6 +1,6 @@
 # Fuentes externas
 
-Fecha: 28/11/2026.
+Fecha: 28/11/2026; las filas de otras fechas lo indican.
 
 | Documento | Dirección | Observación |
 |---|---|---|
@@ -14,6 +14,9 @@ Fecha: 28/11/2026.
 | Aviso de revisión del manual | https://www.nxp.com/pcn/202101028I | visto en una búsqueda |
 | Zephyr, placa `frdm_k64f` | https://docs.zephyrproject.org/latest/boards/nxp/frdm_k64f/doc/index.html | visto en una búsqueda |
 | DAPLink | https://daplink.io/ | no se obtuvo la imagen ni el procedimiento para esta placa |
+| Hoja de datos FXOS8700CQ, Rev. 8 | https://www.nxp.com/docs/en/data-sheet/FXOS8700CQ.pdf | registros y escalas usados en `imu_crudo` (29/11/2026) |
+| Zephyr, `frdm_k64f.dts` | https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/nxp/frdm_k64f/frdm_k64f.dts | dirección I²C del sensor (29/11/2026) |
+| Zephyr, pines de `frdm_k64f` | https://github.com/zephyrproject-rtos/zephyr/blob/main/boards/nxp/frdm_k64f/frdm_k64f-pinctrl.dtsi | pines de I2C0 y UART0 (29/11/2026) |
 
 ## Herramientas
 
