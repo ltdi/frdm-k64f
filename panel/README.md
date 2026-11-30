@@ -4,6 +4,18 @@ Muestra en el navegador *roll*, *pitch* y los tres ejes del magnetómetro, sin f
 
 Los comandos se ejecutan desde la raíz del repositorio. Después abrir <http://localhost:8765> en la misma PC.
 
+## Capturas
+
+**En vivo**, placa 1, durante la prueba del 30/11/2026 (tema oscuro):
+
+![Panel en vivo: indicadores y gráficos de roll, pitch y magnetómetro, sin filtrar y con Kalman](capturas/panel_en_vivo_placa1_2026-11-30.jpg)
+
+**Repitiendo** la captura guardada del 29/11/2026, sin placa (tema claro):
+
+![Panel repitiendo una captura, rotulado REPETICIÓN](capturas/panel_repeticion.jpg)
+
+Las dos usan Q/R = 0,001 y el detector de cambios apagado. Los ángulos difieren entre ellas porque son registros distintos; no se controló la posición de la placa. El campo magnético está sin calibrar.
+
 ## Sin placa: repetir una captura
 
 ```bash
